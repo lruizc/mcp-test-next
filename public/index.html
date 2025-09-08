@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎵 Music Recommendation Chatbot</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            color: #2c3e50;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 1400px;
+            display: flex;
+            gap: 20px;
+            height: 85vh;
+        }
+
+        .chat-panel {
+            flex: 2;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border: 1px solid #e1e8ed;
+        }
+
+        .sidebar {
+            flex: 1;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 20px;
+            overflow-y: auto;
+            border: 1px solid #e1e8ed;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+
+        .chat-header h1 {
+            font-size: 28px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .chat-header p {
+            margin-top: 8px;
+            opacity: 0.9;
+            font-size: 16px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background: #fafbfc;
+        }
+
+        .message {
+            margin-bottom: 20px;
+            animation: fadeIn 0.3s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            text-align: right;
+        }
+
+        .message.assistant {
+            text-align: left;
+        }
+
+        .message-content {
+            display: inline-block;
+            padding: 15px 20px;
+            border-radius: 20px;
+            max-width: 75%;
+            word-wrap: break-word;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .message.assistant .message-content {
+            background: white;
+            color: #2c3e50;
+            border: 1px solid #e1e8ed;
+        }
+
+        .chat-input-container {
+            padding: 20px;
+            background: white;
+            border-top: 1px solid #e1e8ed;
+        }
+
+        .chat-input-wrapper {
+            display: flex;
+            gap: 12px;
+        }
+
+        .chat-input {
+            flex: 1;
+            padding: 15px 20px;
+            border: 2px solid #e1e8ed;
+            border-radius: 25px;
+            font-size: 16px;
+            outline: none;
+            transition: all 0.3s ease;
+            background: #fafbfc;
+            color: #2c3e50;
+        }
+
+        .chat-input:focus {
+            border-color: #667eea;
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .send-button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.2s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .send-button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .send-button:active {
+            transform: translateY(0);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .album-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .album-card {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            border: 1px solid #e1e8ed;
+            transition: all 0.3s ease;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .album-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.15);
+            transform: translateY(-3px);
+        }
+
+        .album-image {
+            width: 100%;
+            height: 180px;
+            border-radius: 10px;
+            object-fit: cover;
+            margin-bottom: 12px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+        }
+
+        .album-title {
+            font-weight: 700;
+            color: #2c3e50;
+            margin-bottom: 5px;
+            font-size: 16px;
+        }
+
+        .album-artist {
+            color: #7f8c8d;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .album-year {
+            background: #ecf0f1;
+            color: #34495e;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 12px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .album-genres {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-bottom: 10px;
+        }
+
+        .genre-tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .album-description {
+            font-size: 13px;
+            color: #7f8c8d;
+            line-height: 1.4;
+            margin-top: 8px;
+        }
+
+        .examples {
+            margin-top: 30px;
+        }
+
+        .examples h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .example-item {
+            background: #f8f9fa;
+            padding: 12px 16px;
+            border-radius: 12px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            font-size: 14px;
+            color: #2c3e50;
+            border: 1px solid #e9ecef;
+        }
+
+        .example-item:hover {
+            background: #e3f2fd;
+            border-color: #667eea;
+            transform: translateX(5px);
+        }
+
+        .loading {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid #e1e8ed;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-left: 10px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error-message {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-size: 14px;
+            border: 1px solid #ffcdd2;
+        }
+
+        .success-message {
+            background: #e8f5e8;
+            color: #2e7d32;
+            padding: 12px 16px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-size: 14px;
+            border: 1px solid #c8e6c9;
+        }
+
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-indicator.online {
+            background: #4caf50;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% {
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4);
+            }
+            70% {
+                box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
+            }
+            100% {
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+            }
+        }
+
+        .welcome-message {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .welcome-message h3 {
+            color: #495057;
+            margin-bottom: 10px;
+        }
+
+        .welcome-message ul {
+            color: #6c757d;
+            margin-left: 20px;
+        }
+
+        .welcome-message ul li {
+            margin-bottom: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                flex-direction: column;
+                height: 95vh;
+            }
+
+            .sidebar {
+                height: 250px;
+            }
+
+            .album-grid {
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="chat-panel">
+            <div class="chat-header">
+                <h1>
+                    🎵 Music Recommendation Chatbot
+                </h1>
+                <p>
+                    <span class="status-indicator online"></span>
+                    Descubre nueva música con IA · Powered by Hugging Face
+                </p>
+            </div>
+
+            <div class="chat-messages" id="chatMessages">
+                <div class="message assistant">
+                    <div class="message-content">
+                        <div class="welcome-message">
+                            <h3>¡Hola! 👋 Soy tu asistente musical personal</h3>
+                            <p>Puedo recomendarte música basándome en:</p>
+                            <ul>
+                                <li>🎸 <strong>Género:</strong> rock, pop, jazz, clásica, electrónica...</li>
+                                <li>🎤 <strong>Artista:</strong> tus músicos favoritos</li>
+                                <li>📅 <strong>Época:</strong> años específicos o décadas</li>
+                                <li>🌍 <strong>País:</strong> música de diferentes culturas</li>
+                                <li>😊 <strong>Estado de ánimo:</strong> alegre, relajante, energética...</li>
+                            </ul>
+                            <br>
+                            <strong>Ejemplos:</strong> "Recomiéndame rock de los 80s" o "Busca jazz brasileño relajante"
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="chat-input-container">
+                <div class="chat-input-wrapper">
+                    <input
+                        type="text"
+                        class="chat-input"
+                        id="chatInput"
+                        placeholder="Escribe tu consulta musical aquí... 🎵"
+                        onkeypress="handleKeyPress(event)"
+                    >
+                    <button class="send-button" id="sendButton" onclick="sendMessage()">
+                        Enviar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="sidebar">
+            <h2 style="margin-bottom: 20px; color: #2c3e50;">🎶 Ejemplos rápidos</h2>
+            
+            <div class="examples">
+                <div class="example-item" onclick="setExample('Recomiéndame música rock de los 80s')">
+                    🎸 Música rock de los 80s
+                </div>
+                <div class="example-item" onclick="setExample('Busca álbumes de jazz brasileño')">
+                    🎷 Jazz brasileño
+                </div>
+                <div class="example-item" onclick="setExample('Música pop alegre para bailar')">
+                    💃 Pop para bailar
+                </div>
+                <div class="example-item" onclick="setExample('Álbumes de The Beatles')">
+                    🎤 Discografía de The Beatles
+                </div>
+                <div class="example-item" onclick="setExample('Música electrónica de los 2000s')">
+                    🎧 Electrónica de los 2000s
+                </div>
+                <div class="example-item" onclick="setExample('Hip hop americano de los 90s')">
+                    🎤 Hip hop de los 90s
+                </div>
+                <div class="example-item" onclick="setExample('Música latina romántica')">
+                    💕 Música latina romántica
+                </div>
+                <div class="example-item" onclick="setExample('Música clásica para estudiar')">
+                    📚 Clásica para estudiar
+                </div>
+            </div>
+
+            <div style="margin-top: 30px; padding: 15px; background: #f8f9fa; border-radius: 10px; border: 1px solid #e9ecef;">
+                <h4 style="color: #495057; margin-bottom: 10px;">💡 Consejos</h4>
+                <p style="font-size: 13px; color: #6c757d; line-height: 1.4;">
+                    Sé específico con tus gustos. Puedes combinar género, época, artista y estado de ánimo para obtener mejores recomendaciones.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // API configuration
+        const API_URL = window.location.origin + '/api';
+
+        // Application state
+        let isProcessing = false;
+
+        // Send message
+        async function sendMessage() {
+            const input = document.getElementById('chatInput');
+            const sendButton = document.getElementById('sendButton');
+            const message = input.value.trim();
+
+            if (!message || isProcessing) return;
+
+            // Add user message
+            addMessage(message, 'user');
+            input.value = '';
+
+            // Process command
+            isProcessing = true;
+            sendButton.disabled = true;
+            sendButton.innerHTML = 'Procesando<span class="loading"></span>';
+
+            try {
+                const response = await fetch(`${API_URL}/chat/message`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ message })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    if (data.data.albums && data.data.albums.length > 0) {
+                        displayRecommendations(data.data.albums, data.message);
+                    } else {
+                        addMessage(data.message, 'assistant');
+                    }
+                } else {
+                    addMessage(data.message, 'assistant', data.intent === 'help' ? '' : 'error');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                addMessage(`❌ Error: ${error.message}`, 'assistant', 'error');
+            } finally {
+                isProcessing = false;
+                sendButton.disabled = false;
+                sendButton.innerHTML = 'Enviar';
+            }
+        }
+
+        // Display music recommendations
+        function displayRecommendations(albums, message) {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message assistant';
+
+            let albumsHtml = '';
+            albums.forEach(album => {
+                const imageUrl = album.imageUrl || 'https://via.placeholder.com/300x300/667eea/ffffff?text=🎵';
+                albumsHtml += `
+                    <div class="album-card">
+                        <img src="${imageUrl}" alt="${album.title}" class="album-image" 
+                             onerror="this.src='https://via.placeholder.com/300x300/667eea/ffffff?text=🎵'">
+                        <div class="album-title">${album.title}</div>
+                        <div class="album-artist">por ${album.artist}</div>
+                        <div class="album-year">${album.year}</div>
+                        <div class="album-genres">
+                            ${album.genres.map(genre => `<span class="genre-tag">${genre}</span>`).join('')}
+                        </div>
+                        ${album.description ? `<div class="album-description">${album.description}</div>` : ''}
+                    </div>
+                `;
+            });
+
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    <div style="margin-bottom: 15px;">${message}</div>
+                    <div class="album-grid">
+                        ${albumsHtml}
+                    </div>
+                </div>
+            `;
+
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Add message to chat
+        function addMessage(content, sender, type = '') {
+            const messagesDiv = document.getElementById('chatMessages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message ${sender}`;
+
+            let messageContent = content;
+            if (type === 'error') {
+                messageContent = `<div class="error-message">${content}</div>`;
+            } else if (type === 'success') {
+                messageContent = `<div class="success-message">${content}</div>`;
+            }
+
+            messageDiv.innerHTML = `
+                <div class="message-content">
+                    ${messageContent.replace(/\n/g, '<br>')}
+                </div>
+            `;
+
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        // Handle Enter key
+        function handleKeyPress(event) {
+            if (event.key === 'Enter' && !isProcessing) {
+                sendMessage();
+            }
+        }
+
+        // Set example
+        function setExample(text) {
+            document.getElementById('chatInput').value = text;
+            document.getElementById('chatInput').focus();
+        }
+
+        // Initialize
+        window.onload = function() {
+            document.getElementById('chatInput').focus();
+        };
+    </script>
+</body>
+</html>
